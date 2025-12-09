@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Triangle Cut Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #2b2b4b 0, #111 55%, #000 100%);
+      color: #f5f5f5;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    .page {
+      max-width: 1100px;
+      width: 100%;
+      margin: 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .page {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Dashboard */
+    .panel {
+      padding: 20px;
+      border-radius: 18px;
+      background: rgba(15, 15, 30, 0.96);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .tagline {
+      font-size: 0.9rem;
+      color: #d0d0ff;
+      opacity: 0.9;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    label {
+      font-size: 0.9rem;
+    }
+
+    input[type="text"] {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #444;
+      background: #111827;
+      color: #f9fafb;
+      font-size: 0.9rem;
+    }
+
+    input[type="text"]::placeholder {
+      color: #6b7280;
+    }
+
+    .start-btn {
+      margin-top: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #ffcc33, #ff8a3c);
+      color: #111;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+      width: 100%;
+    }
+
+    .start-btn:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+
+    .scores {
+      margin-top: 6px;
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid rgba(156, 163, 175, 0.3);
+      font-size: 0.9rem;
+    }
+
+    .scores-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .current-turn {
+      margin-top: 4px;
+      font-size: 0.9rem;
+      color: #facc15;
+      font-weight: 600;
+    }
+
+    .info {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+
+    .winner-msg {
+      margin-top: 6px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #a5b4fc;
+    }
+
+    /* Game area */
+    .game-panel {
+      padding: 18px;
+      border-radius: 18px;
+      background: rgba(8, 8, 20, 0.98);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .game-panel h2 {
+      font-size: 1.2rem;
+    }
+
+    #status-text {
+      font-size: 0.9rem;
+      color: #d3d3ff;
+    }
+
+    .triangle-board {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 30%, #fef9c3 0, #facc15 35%, #b45309 100%);
+      border: 2px solid #92400e;
+      cursor: pointer;
+      position: relative;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.7);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.15s ease;
+    }
+
+    .circle:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.8);
+    }
+
+    .circle.cut {
+      background: radial-gradient(circle at 30% 30%, #111827 0, #020617 60%, #020617 100%);
+      border-color: #020617;
+      box-shadow: none;
+      cursor: default;
+      opacity: 0.5;
+      transform: none;
+    }
+
+    .circle.cut::after {
+      content: "";
+      position: absolute;
+      width: 2px;
+      height: 130%;
+      background: #ef4444;
+      transform: rotate(-45deg);
+      top: -15%;
+      left: 50%;
+      transform-origin: center;
+    }
+
+    .legend {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      margin-top: 4px;
+      text-align: center;
+    }
+
+    .restart-btn {
+      margin-top: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #4b5563;
+      background: #111827;
+      color: #e5e7eb;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .restart-btn:hover {
+      background: #1f2937;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- LEFT: Dashboard -->
+    <div class="panel">
+      <div>
+        <h1>Triangle Cut Game</h1>
+        <p class="tagline">Two-player strategy: cut circles, clear rows and columns, earn points.</p>
+      </div>
+
+      <div class="field">
+        <label for="player1">Player 1 Name</label>
+        <input id="player1" type="text" placeholder="Player 1" />
+      </div>
+
+      <div class="field">
+        <label for="player2">Player 2 Name</label>
+        <input id="player2" type="text" placeholder="Player 2" />
+      </div>
+
+      <button class="start-btn" id="start-btn">Start Game</button>
+
+      <div class="scores" id="scores-box" style="display:none;">
+        <div class="scores-row">
+          <span id="name1-label">Player 1</span>
+          <span id="score1-label">0</span>
+        </div>
+        <div class="scores-row">
+          <span id="name2-label">Player 2</span>
+          <span id="score2-label">0</span>
+        </div>
+        <div class="current-turn" id="turn-label"></div>
+        <div class="winner-msg" id="winner-label"></div>
+      </div>
+
+      <div class="info">
+        Rules:
+        <ul style="margin-left: 16px; margin-top: 4px;">
+          <li>There are 10 rows (1 circle, 2 circles, ..., 10 circles).</li>
+          <li>Players take turns cutting <b>one circle</b> each turn.</li>
+          <li>Last circle in a row:
+            <ul style="margin-left: 16px;">
+              <li>Row 1 or Row 10 → +10 points</li>
+              <li>Row 2–9 → (row number × 10) points</li>
+            </ul>
+          </li>
+          <li>Last circle in a column → (original column size × 10) points.</li>
+          <li>Game ends when all circles are cut. Highest score wins.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- RIGHT: Game panel -->
+    <div class="game-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2>Board</h2>
+        <button class="restart-btn" id="restart-btn">Restart With Same Names</button>
+      </div>
+      <div id="status-text">Enter player names and click "Start Game".</div>
+
+      <div class="triangle-board" id="board"></div>
+
+      <div class="legend">
+        Click a circle to cut it. You can cut only one circle each turn.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- DOM Elements ---
+    const boardEl = document.getElementById("board");
+    const startBtn = document.getElementById("start-btn");
+    const restartBtn = document.getElementById("restart-btn");
+    const statusText = document.getElementById("status-text");
+
+    const scoresBox = document.getElementById("scores-box");
+    const name1Label = document.getElementById("name1-label");
+    const name2Label = document.getElementById("name2-label");
+    const score1Label = document.getElementById("score1-label");
+    const score2Label = document.getElementById("score2-label");
+    const turnLabel = document.getElementById("turn-label");
+    const winnerLabel = document.getElementById("winner-label");
+
+    const player1Input = document.getElementById("player1");
+    const player2Input = document.getElementById("player2");
+
+    // --- Game State ---
+    const ROWS = 10;
+    // row r has r circles (1..10)
+    // column c: exists in rows c..10, so original size is 11 - c
+
+    let gameStarted = false;
+    let currentPlayerIndex = 0; // 0 or 1
+    let playerNames = ["Player 1", "Player 2"];
+    let playerScores = [0, 0];
+
+    // boardState[r][c] = { cut: bool }
+    let boardState = [];
+    let rowRemaining = [];
+    let colRemaining = [];
+    let rowCleared = [];
+    let colCleared = [];
+    let totalRemaining = 0;
+
+    function initState() {
+      boardState = [];
+      rowRemaining = [];
+      colRemaining = [];
+      rowCleared = [];
+      colCleared = [];
+      totalRemaining = 0;
+
+      for (let r = 1; r <= ROWS; r++) {
+        const rowArr = [];
+        rowRemaining[r] = r; // r circles in row r
+        rowCleared[r] = false;
+        for (let c = 1; c <= r; c++) {
+          rowArr.push({ cut: false });
+          if (!colRemaining[c]) {
+            // column c appears from row c..10 => initial size = 11 - c
+            colRemaining[c] = (ROWS + 1) - c;
+            colCleared[c] = false;
+          }
+          totalRemaining++;
+        }
+        boardState[r] = rowArr;
+      }
+    }
+
+    function renderBoard() {
+      boardEl.innerHTML = "";
+      for (let r = 1; r <= ROWS; r++) {
+        const rowDiv = document.createElement("div");
+        rowDiv.classList.add("row");
+        for (let c = 1; c <= r; c++) {
+          const circle = document.createElement("div");
+          circle.classList.add("circle");
+          circle.dataset.row = r;
+          circle.dataset.col = c;
+
+          if (boardState[r][c - 1].cut) {
+            circle.classList.add("cut");
+          } else if (gameStarted) {
+            circle.addEventListener("click", () => handleCircleClick(r, c));
+          }
+
+          rowDiv.appendChild(circle);
+        }
+        boardEl.appendChild(rowDiv);
+      }
+    }
+
+    function updateScoreUI() {
+      name1Label.textContent = playerNames[0];
+      name2Label.textContent = playerNames[1];
+      score1Label.textContent = playerScores[0];
+      score2Label.textContent = playerScores[1];
+
+      const currentName = playerNames[currentPlayerIndex];
+      turnLabel.textContent = `Turn: ${currentName}`;
+    }
+
+    function startGame() {
+      const p1 = player1Input.value.trim() || "Player 1";
+      const p2 = player2Input.value.trim() || "Player 2";
+      playerNames = [p1, p2];
+      playerScores = [0, 0];
+      currentPlayerIndex = 0;
+      gameStarted = true;
+      winnerLabel.textContent = "";
+
+      scoresBox.style.display = "block";
+
+      initState();
+      renderBoard();
+      updateScoreUI();
+      statusText.textContent = "Game started! " + playerNames[currentPlayerIndex] + " goes first.";
+    }
+
+    function restartGame() {
+      if (!gameStarted) {
+        startGame();
+        return;
+      }
+      playerScores = [0, 0];
+      currentPlayerIndex = 0;
+      winnerLabel.textContent = "";
+      gameStarted = true;
+
+      initState();
+      renderBoard();
+      updateScoreUI();
+      statusText.textContent = "Game restarted with same players. " + playerNames[currentPlayerIndex] + " goes first.";
+    }
+
+    function handleCircleClick(r, c) {
+      if (!gameStarted) return;
+
+      const cell = boardState[r][c - 1];
+      if (cell.cut) return; // already cut
+
+      // Cut the circle
+      cell.cut = true;
+      totalRemaining--;
+
+      // Decrease row/col remaining
+      rowRemaining[r]--;
+      colRemaining[c]--;
+
+      let pointsGained = 0;
+
+      // Row bonus
+      if (rowRemaining[r] === 0 && !rowCleared[r]) {
+        rowCleared[r] = true;
+        if (r === 1 || r === ROWS) {
+          // special rule: row 1 or row 10 -> 10 points
+          pointsGained += 10;
+        } else {
+          // other rows -> row index * 10
+          pointsGained += r * 10;
+        }
+      }
+
+      // Column bonus
+      if (colRemaining[c] === 0 && !colCleared[c]) {
+        colCleared[c] = true;
+        const originalSize = (ROWS + 1) - c; // 10,9,...,1
+        pointsGained += originalSize * 10;
+      }
+
+      // Update score
+      playerScores[currentPlayerIndex] += pointsGained;
+
+      // Update UI
+      renderBoard();
+      updateScoreUI();
+
+      if (pointsGained > 0) {
+        statusText.textContent =
+          `${playerNames[currentPlayerIndex]} cut a circle and earned ${pointsGained} points.`;
+      } else {
+        statusText.textContent =
+          `${playerNames[currentPlayerIndex]} cut a circle. No bonus this time.`;
+      }
+
+      // Check game end
+      if (totalRemaining === 0) {
+        gameStarted = false;
+        handleGameOver();
+        return;
+      }
+
+      // Next player's turn
+      currentPlayerIndex = 1 - currentPlayerIndex;
+      updateScoreUI();
+    }
+
+    function handleGameOver() {
+      const s1 = playerScores[0];
+      const s2 = playerScores[1];
+      let msg = `Game over! Final score – ${playerNames[0]}: ${s1}, ${playerNames[1]}: ${s2}. `;
+
+      if (s1 > s2) {
+        msg += `${playerNames[0]} wins!`;
+      } else if (s2 > s1) {
+        msg += `${playerNames[1]} wins!`;
+      } else {
+        msg += `It's a draw!`;
+      }
+
+      statusText.textContent = msg;
+      winnerLabel.textContent = msg;
+    }
+
+    // Event listeners
+    startBtn.addEventListener("click", startGame);
+    restartBtn.addEventListener("click", restartGame);
+
+    // Initial render (empty board)
+    initState();
+    renderBoard();
+  </script>
+</body>
+</html>
